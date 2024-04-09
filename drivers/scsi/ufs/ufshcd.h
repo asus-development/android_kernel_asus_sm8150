@@ -820,6 +820,17 @@ struct ufs_hba {
 	int spm_lvl;
 	struct device_attribute rpm_lvl_attr;
 	struct device_attribute spm_lvl_attr;
+	//ASUS_BSP Deeo : Get UFS info +++
+	struct device_attribute ufs_total_size_attr;
+	struct device_attribute ufs_size_attr;
+	struct device_attribute ufs_preEOL_attr;
+	struct device_attribute ufs_health_A_attr;
+	struct device_attribute ufs_health_B_attr;
+	struct device_attribute ufs_status_attr;
+	u64 ufs_size;
+	char ufs_total_size[10];
+	char ufs_status[32];
+	//ASUS_BSP Deeo : Get UFS info ---
 	int pm_op_in_progress;
 
 	struct ufshcd_lrb *lrb;
