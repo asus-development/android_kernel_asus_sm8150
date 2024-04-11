@@ -56,6 +56,13 @@ static struct thermal_governor *def_governor;
 
 static struct workqueue_struct *thermal_passive_wq;
 
+//Asus +++
+int G_virtual_therm_temp = 0;
+int G_virtual_therm_temp_prev = 0;
+int G_pa_therm1_temp = 0;
+int G_skin_therm_temp = 0;
+//Asus ---
+
 /*
  * Governor section: set of functions to handle thermal governors
  *
@@ -447,6 +454,14 @@ static void store_temperature(struct thermal_zone_device *tz, int temp)
 	tz->temperature = temp;
 	mutex_unlock(&tz->lock);
 
+//Asus +++
+	if (tz->id==75){ /* pa-therm1 */
+		G_pa_therm1_temp = temp;
+	}else if (tz->id==74){ /* skin-therm */
+		G_skin_therm_temp = temp;
+	}
+//Asus ---
+
 	trace_thermal_temperature(tz);
 	if (tz->last_temperature == THERMAL_TEMP_INVALID ||
 		tz->last_temperature == THERMAL_TEMP_INVALID_LOW)
@@ -463,10 +478,11 @@ static void update_temperature(struct thermal_zone_device *tz)
 
 	ret = thermal_zone_get_temp(tz, &temp);
 	if (ret) {
-		if (ret != -EAGAIN)
-			dev_warn(&tz->device,
-				 "failed to read out thermal zone (%d)\n",
-				 ret);
+		if (ret != -EAGAIN){
+			/* ASUS BSP Clay: remove ambigous log when thermal is stable +++ */
+			//dev_warn(&tz->device,	 "failed to read out thermal zone (%d)\n", ret);
+			/* ASUS BSP Clay: remove ambigous log when thermal is stable --- */
+		}
 		return;
 	}
 	store_temperature(tz, temp);
