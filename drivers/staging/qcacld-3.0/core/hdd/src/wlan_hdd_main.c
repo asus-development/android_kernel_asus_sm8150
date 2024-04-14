@@ -192,6 +192,8 @@
 #include <net/pkt_cls.h>
 #endif
 
+extern char* wcnss_get_driver_log_level(void);
+
 #ifdef MODULE
 #define WLAN_MODULE_NAME  module_name(THIS_MODULE)
 #else
@@ -11313,6 +11315,9 @@ static void hdd_set_trace_level_for_each(struct hdd_context *hdd_ctx)
 	uint32_t bitmask;
 	uint32_t i;
 
+	char *module_idx_st = NULL;
+	char *idx = NULL;
+
 	hdd_qdf_trace_enable(QDF_MODULE_ID_DP, 0x7f);
 
 	qdf_uint8_array_parse(cfg_get(hdd_ctx->psoc,
@@ -11329,6 +11334,87 @@ static void hdd_set_trace_level_for_each(struct hdd_context *hdd_ctx)
 			hdd_qdf_trace_enable(module_id, bitmask);
 	}
 
+	module_idx_st = wcnss_get_driver_log_level();
+	if(!strcmp(module_idx_st,"disable") || !strcmp(module_idx_st,"")) {
+		hdd_info("no extra log level to be added");
+		goto config_cont;
+	} else if(i >= 1024) {
+		hdd_err("Number of items in %d >= Max config items %d" , i , 1024);
+		goto config_cont;
+	}
+
+	hdd_info("set driver log level: %s", module_idx_st);
+	bitmask = hdd_log_level_to_bitmask(HOST_LOG_LEVEL_DEBUG);
+
+	for(idx = strsep(&module_idx_st, ","); idx != NULL; idx = strsep(&module_idx_st, ",")) {
+
+		// Not found WDI in codebase, ignore it.
+		if(!strcmp(idx,"2"))
+			module_id = QDF_MODULE_ID_HDD;
+		else if(!strcmp(idx,"3"))
+			module_id = QDF_MODULE_ID_SME;
+		else if(!strcmp(idx,"4"))
+			module_id = QDF_MODULE_ID_PE;
+		else if(!strcmp(idx,"5"))
+			module_id = QDF_MODULE_ID_WMA;
+		else if(!strcmp(idx,"6"))
+			module_id = QDF_MODULE_ID_SYS;
+		else if(!strcmp(idx,"7"))
+			module_id = QDF_MODULE_ID_QDF;
+		else if(!strcmp(idx,"8"))
+			module_id = QDF_MODULE_ID_SAP;
+		else if(!strcmp(idx,"9"))
+			module_id = QDF_MODULE_ID_HDD_SOFTAP;
+		else if(!strcmp(idx,"10"))
+			module_id = QDF_MODULE_ID_BMI;
+		else if(!strcmp(idx,"11"))
+			module_id = QDF_MODULE_ID_CFG;
+		else if(!strcmp(idx,"12"))
+			module_id = QDF_MODULE_ID_EPPING;
+		else if(!strcmp(idx,"13"))
+			module_id = QDF_MODULE_ID_QDF_DEVICE;
+		else if(!strcmp(idx,"14"))
+			module_id = QDF_MODULE_ID_TXRX;
+		else if(!strcmp(idx,"15"))
+			module_id = QDF_MODULE_ID_DP;
+		else if(!strcmp(idx,"16"))
+			module_id = QDF_MODULE_ID_HTC;
+		else if(!strcmp(idx,"17"))
+			module_id = QDF_MODULE_ID_HIF;
+		else if(!strcmp(idx,"18"))
+			module_id = QDF_MODULE_ID_HDD_SAP_DATA;
+		else if(!strcmp(idx,"19"))
+			module_id = QDF_MODULE_ID_HDD_DATA;
+		else if(!strcmp(idx,"20"))
+			module_id = QDF_MODULE_ID_WIFIPOS;
+		else if(!strcmp(idx,"21"))
+			module_id = QDF_MODULE_ID_NAN;
+		else if(!strcmp(idx,"22"))
+			module_id = QDF_MODULE_ID_REGULATORY;
+		else if(!strcmp(idx,"23"))
+			module_id = QDF_MODULE_ID_CP_STATS;
+		else if(!strcmp(idx,"24"))
+			module_id = QDF_MODULE_ID_WMI;
+		else if(!strcmp(idx,"25"))
+			module_id = QDF_MODULE_ID_HTT;
+		else if(!strcmp(idx,"26"))
+			module_id = QDF_MODULE_ID_QVIT;
+		else {
+			hdd_err("unknown value = %s", idx);
+			continue;
+		}
+
+		hdd_qdf_trace_enable(module_id, bitmask);
+
+		if (i++ >= 1024) {
+			hdd_err("too many ini item added",
+				WLAN_INI_FILE,
+				1024);
+			break;
+		}
+	}
+
+config_cont:
 	hdd_set_mtrace_for_each(hdd_ctx);
 }
 
